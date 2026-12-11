@@ -167,3 +167,7 @@ dump 模式下寫入 `xp-<角色id>.txt`（內容是數字）可以直接設定�
 ```
 
 App 圖示改了之後，用 `sips` 產生各尺寸、`iconutil -c icns` 轉成 `assets/AppIcon.icns`，`scripts/make_app.sh` 會自動放進 .app。
+
+## 授權
+
+MIT，見 [LICENSE](LICENSE)。
