@@ -4,22 +4,76 @@ import SwiftUI
 struct SidebarView: View {
     @Bindable var store: RoleStore
 
-    var body: some View {
-        List(selection: $store.selectedID) {
-            ForEach(store.roles) { role in
-                RoleRow(
-                    role: role,
-                    state: store.state(role.id),
-                    detail: store.details[role.id],
-                    evolution: store.evolutions[role.id]
-                )
-                    .tag(role.id)
-                    .contextMenu { RoleMenu(role: role, store: store) }
+    /// 拍說明文件截圖用（AGENTPARTY_DEMO=1）：新版 macOS 的側欄清單用特殊圖層繪製，App 自己拍不到，
+    /// 所以示範模式改用一般的捲動列表畫同樣的角色列，並藏起工具列的玻璃按鈕。平常不會用到。
+    static let demoMode = ProcessInfo.processInfo.environment["AGENTPARTY_DEMO"] != nil
+
+    /// 平常用系統的側欄清單；示範模式改用一般的捲動列表
+    @ViewBuilder
+    private var roleList: some View {
+        if Self.demoMode {
+            // 捲動容器的內容也拍不到，所以直接排列（示範只有幾個角色，放得下）
+            VStack(spacing: 0) {
+                VStack(spacing: 2) {
+                    ForEach(store.roles) { role in
+                        RoleRow(
+                            role: role,
+                            state: store.state(role.id),
+                            detail: store.details[role.id],
+                            evolution: store.evolutions[role.id]
+                        )
+                        .padding(.horizontal, 10)
+                        .background(
+                            RoundedRectangle(cornerRadius: 8)
+                                .fill(Color.white.opacity(store.selectedID == role.id ? 0.12 : 0))
+                        )
+                        .contentShape(Rectangle())
+                        .onTapGesture { store.selectedID = role.id }
+                    }
+                }
+                .padding(.horizontal, 10)
+                .padding(.top, 8)
+                Spacer(minLength: 0)
             }
-            .onMove { store.move(from: $0, to: $1) }
+        } else {
+            List(selection: $store.selectedID) {
+                ForEach(store.roles) { role in
+                    RoleRow(
+                        role: role,
+                        state: store.state(role.id),
+                        detail: store.details[role.id],
+                        evolution: store.evolutions[role.id]
+                    )
+                        .tag(role.id)
+                        .contextMenu { RoleMenu(role: role, store: store) }
+                }
+                .onMove { store.move(from: $0, to: $1) }
+            }
+            .listStyle(.sidebar)
+            .scrollContentBackground(.hidden)
         }
-        .listStyle(.sidebar)
-        .scrollContentBackground(.hidden)
+    }
+
+    @ToolbarContentBuilder
+    private var toolbarItems: some ToolbarContent {
+        ToolbarItem(placement: .navigation) {
+            Button {
+                store.editorTarget = .new
+            } label: {
+                Label("新增角色", systemImage: "plus")
+            }
+            .help("新增角色（⌘N）")
+        }
+        ToolbarItem(placement: .navigation) {
+            SettingsLink {
+                Label("設定", systemImage: "gearshape")
+            }
+            .help("設定：帳號、外觀、進階（⌘,）")
+        }
+    }
+
+    var body: some View {
+        roleList
         .safeAreaInset(edge: .bottom, spacing: 0) {
             VStack(spacing: 0) {
                 HairLine()
@@ -36,20 +90,7 @@ struct SidebarView: View {
             }
         }
         .toolbar {
-            ToolbarItem(placement: .navigation) {
-                Button {
-                    store.editorTarget = .new
-                } label: {
-                    Label("新增角色", systemImage: "plus")
-                }
-                .help("新增角色（⌘N）")
-            }
-            ToolbarItem(placement: .navigation) {
-                SettingsLink {
-                    Label("設定", systemImage: "gearshape")
-                }
-                .help("設定：帳號、外觀、進階（⌘,）")
-            }
+            if !Self.demoMode { toolbarItems }
         }
         .confirmationDialog(
             deleteTitle,

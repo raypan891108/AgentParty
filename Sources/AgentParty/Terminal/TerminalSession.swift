@@ -499,6 +499,7 @@ final class TerminalRegistry {
         guard let dir = Self.dumpDirectory else { return }
         dumpTick += 1
         guard dumpTick % 4 == 0 else { return }
+        DevTriggers.run(dir: dir)
         let store = RoleStore.shared
         for role in store.roles {
             let xpFile = "\(dir)/xp-\(role.id.uuidString).txt"

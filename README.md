@@ -9,6 +9,12 @@
 
 完整規劃見 [PLAN.md](PLAN.md)。
 
+![主視窗：左邊是角色隊伍，右邊是選中角色的 claude 終端](docs/images/main-window.png)
+
+<p align="center"><img src="docs/images/role-editor.png" width="70%" alt="編輯角色：選 CLI、工作資料夾、角色設定，以及可愛／帥氣兩種怪獸風格和進化路線"></p>
+
+> 截圖用的是示範用的假角色。
+
 ## 快速開始
 
 ```sh
@@ -158,6 +164,10 @@ hooks 事件記錄在 `hooks.log`。寫入 `/tmp/ap-dump/input-<角色id>.txt` �
 加上 `AGENTPARTY_DATA_DIR=<資料夾>` 可以用另一份 `roles.json` 測試，不會動到正式的角色。
 dump 模式下寫入 `xp-<角色id>.txt`（內容是數字）可以直接設定經驗值，用來測試進化；
 寫入 `drop-<角色id>.txt`（每行一個檔案路徑）等於把那些檔案拖進該終端，用來測試拖放。
+
+拍說明文件的截圖：加上 `AGENTPARTY_DEMO=1`（不跳通知權限詢問，側欄改用拍得到的排列方式），再寫入
+`select.txt`（角色名稱，切過去）、`editor.txt`（空白＝新增角色，或填角色名稱＝編輯）、`snapshot.txt`（檔名前綴），
+App 會把自己的視窗存成 `<dump>/shots/<前綴>-<n>.png`，不需要螢幕錄製權限。
 
 ```sh
 .build/debug/AgentParty --export-sheet 圖鑑.png 前端工程師 後端工程師   # 輸出怪獸圖鑑，不開視窗（加 --style cool 看帥氣風格）

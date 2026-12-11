@@ -48,7 +48,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         NSApp.activate(ignoringOtherApps: true)
 
         MainActor.assumeIsolated {
-            Notifier.shared.setUp()
+            // 拍示範截圖時（AGENTPARTY_DEMO=1）不要跳出通知權限詢問
+            if ProcessInfo.processInfo.environment["AGENTPARTY_DEMO"] == nil {
+                Notifier.shared.setUp()
+            }
             _ = HookServer.shared.startIfNeeded()
         }
         // 切回 App 時，目前角色的「完成」狀態視為已讀

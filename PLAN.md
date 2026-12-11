@@ -181,7 +181,7 @@ claude（App 啟動的 session）
 
 ### 7.1b 帥氣風格（2026-11-16）
 每個角色可以選「可愛」或「帥氣」（`SpriteSpec.style`；舊的 roles.json 沒有這個欄位，讀進來一律是可愛，外型不變）。
-帥氣風格參考收集型怪獸遊戲裡「酷」系的角色（Ray 舉的例子是索羅雅克），但**造型與配色全部原創**，不照抄任何既有角色。
+帥氣風格參考收集型怪獸遊戲裡「酷」系的角色（例如索羅雅克那種感覺），但**造型與配色全部原創**，不照抄任何既有角色。
 
 - 程式在 `Sprites/CoolSprites.swift`。身體是手繪的左半邊模板（左右鏡像），三種體型 × 三個進化階段：
 
@@ -252,7 +252,7 @@ AgentParty/
 ### Phase 0：技術驗證（約半天）
 - [x] SwiftTerm 能用 `swift build` 編譯（不需要 Xcode）— SwiftTerm 1.99.3
 - [x] .app 可以在 PTY 裡跑互動式 `claude`，**且已登入** — 獨立的 claude CLI 本來沒登入，改成注入訂閱 token（見 §12）
-- [x] 在 SwiftTerm 裡**輸入中文**正常 — 2026-11-16 Ray 實際用中文對 claude 提問成功
+- [x] 在 SwiftTerm 裡**輸入中文**正常 — 2026-11-16 實測用中文對 claude 提問成功
 - [ ] `--settings` 帶入的 hooks 真的會觸發（移到 Phase 3）
 - [ ] 安裝 codex，確認 `resume` 和 `notify` 的用法 — 本機尚未安裝 codex
 
@@ -345,18 +345,22 @@ AgentParty/
   背景顏色可在設定（⌘,）→ 外觀調整：調色盤、濃度滑桿、7 個深色預設配色，存在 UserDefaults，改了立刻生效。
   輸入法組字：SwiftTerm 內建的組字預覽是透明的，claude 自己畫的游標方塊會透上來壓住文字；
   PartyTerminalView 覆寫 setMarkedText／unmarkText／insertText，藏起 SwiftTerm 的預覽，改畫有深色底的組字框（CompositionView）。
-  AgentParty 啟動的 claude 透過 `--settings` 改用 `dark-daltonized` 主題（Ray 全域是 `light-daltonized`，淺色主題的訊息列底色在深色玻璃上太顯眼）；`--settings` 是否真的蓋過全域主題，待 Ray 重開後目視確認。
+  AgentParty 啟動的 claude 透過 `--settings` 改用 `dark-daltonized` 主題（全域若是淺色主題，例如 `light-daltonized`，訊息列底色在深色玻璃上太顯眼）；`--settings` 是否真的蓋過全域主題，待重開後目視確認。
+- README 使用圖片（2026-12-11）：用假角色開示範版 App（另一個 bundle id、`AGENTPARTY_DATA_DIR` 指向示範資料）拍攝。
+  App 自己用 `cacheDisplay` 把視窗存成 PNG（`Terminal/DevTriggers.swift`，`snapshot.txt` 觸發），不需要螢幕錄製權限。
+  發現：新版 macOS 上 SwiftUI 的 List／ScrollView 內容和工具列的玻璃按鈕用這種方式拍不到，所以 `AGENTPARTY_DEMO=1`
+  時側欄改用不捲動的排列、藏起工具列按鈕。毛玻璃背後的桌面也拍不到，改鋪外觀設定的深色底。
 - 推上 GitHub 前的資安整理（2026-12-11）：掃描過要推的檔案，沒有金鑰、token、email、家目錄路徑，圖片沒有中繼資料。
   修正：HookServer 每個請求都檢查（沒有 Origin、Host 是 127.0.0.1／localhost、`X-AgentParty-Token` 正確），
   hooks 的 curl 改帶 `$AGENTPARTY_HOOK_TOKEN`（角色環境變數）。拿掉讀其他 App 鑰匙圈 token 的備援。README 加上安全性說明。
   注意：codex hooks 指令變了，信任紀錄的雜湊會不同，codex 會再問一次要不要信任 hooks。
-- Claude 登入方式（2026-12-08）：Ray 遇到每個角色都顯示「OAuth token revoked · Please run /login」。原因是 App 注入的
+- Claude 登入方式（2026-12-08）：遇到每個角色都顯示「OAuth token revoked · Please run /login」。原因是 App 注入的
   `CLAUDE_CODE_OAUTH_TOKEN`（11/19 setup-token 產生、存在 AgentParty 鑰匙圈）被撤銷，而它的優先順序高於 claude 自己的登入，
   所以在角色裡 /login 只救得了那一個、重啟又壞。修正：新增 `ClaudeAuthMode`（UserDefaults `claudeAuthMode`），
   預設 `cliLogin` 不注入 token，改用 claude 自己的登入（`claude auth login`，鑰匙圈、自動更新、所有角色共用）；
   「訂閱 token」仍可在設定切回。設定頁加入登入方式、`claude auth login` 登入視窗、登出。
   注意：claude 用 `USER` 環境變數找鑰匙圈裡的登入資料，SwiftTerm 的 getEnvironmentVariables 會帶 USER／LOGNAME。
-- 網路用量（2026-11-20）：Ray 反映每個 agent 很吃網路。查到 claude 原生版的自動更新每次下載約 340 MB（2.1.326→329 幾乎每天一版），
+- 網路用量（2026-11-20）：使用時發現每個 agent 很吃網路。查到 claude 原生版的自動更新每次下載約 340 MB（2.1.326→329 幾乎每天一版），
   而且每個 claude 行程各自下載（`~/.cache/claude/staging` 同一秒出現 9 份，對應 9 個 claude 角色），被中斷就白費、下次重來。
   `~/.claude.json` 的 `autoUpdates: false` 不會關掉它（`claude doctor` 顯示 enabled）。修正：baseEnvironment 加 `DISABLE_AUTOUPDATER=1`
   （`claude doctor` 確認變成 disabled）；設定 → 進階新增 CLI 版本與「更新…」（在小終端跑 `claude update`，只下載一次）。
@@ -377,7 +381,7 @@ AgentParty/
     codex 還沒送過訊息前沒有 hooks，送達條件改成「啟動超過 4 秒、畫面安靜」；codex 的 Interrupt 算交辦失敗。
     已用 `codex exec` + 模擬伺服器實測：codex 載入工具、呼叫 party_list／party_delegate、帶正確 token 與參數都正常。
     工具加上 MCP annotations（party_list／party_status 標 readOnlyHint）。
-    2026-11-19 Ray 在 App 裡實測 claude 與 codex 互相交辦、回報成功。
+    2026-11-19 在 App 裡實測 claude 與 codex 互相交辦、回報成功。
   - 2026-11-19 事故：codex 啟動時的「Update available」畫面預設選 Update now，一個 Enter（可能是交辦送的）就跑
     `npm install -g`，因 /usr/local/lib/node_modules 屬於 root 而 EACCES、codex 結束。修正：codex 一律帶
     `-c check_for_update_on_startup=false`；交辦送達前檢查畫面最下面 16 列，有 Update now／Trust all and continue／
